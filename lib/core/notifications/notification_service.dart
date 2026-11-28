@@ -25,8 +25,8 @@ class NotificationService {
   bool _isInitialized = false;
 
   // IDs de los canales de alta prioridad
-  static const String criticalChannelId = 'glucose_critical_channel_v2';
-  static const String remindersChannelId = 'glucose_reminders_channel_v2';
+  static const String criticalChannelId = 'gluco_alarma_critica_v2';
+  static const String remindersChannelId = 'gluco_alarma_v2';
 
   /// Inicialización completa: timezones locales dinámicos, permisos y canales de alta prioridad
   Future<void> init() async {
@@ -82,6 +82,7 @@ class NotificationService {
           description: 'Alarmas urgentes e inmediatas cuando la glucosa supera el umbral de seguridad',
           importance: Importance.max,
           playSound: true,
+          sound: UriAndroidNotificationSound('content://settings/system/alarm_alert'),
           enableVibration: true,
           enableLights: true,
         );
@@ -89,10 +90,11 @@ class NotificationService {
         // Canal de Recordatorios Diarios
         const AndroidNotificationChannel remindersChannel = AndroidNotificationChannel(
           remindersChannelId,
-          'Recordatorios Diarios de Glucosa',
+          'Alarmas de Glucosa',
           description: 'Alarmas automáticas para recordar tomas de glucemia diarias',
           importance: Importance.max,
           playSound: true,
+          sound: UriAndroidNotificationSound('content://settings/system/alarm_alert'),
           enableVibration: true,
           enableLights: true,
         );
@@ -124,9 +126,10 @@ class NotificationService {
       fullScreenIntent: true, // Despierta el sistema y enciende la pantalla
       category: AndroidNotificationCategory.alarm,
       audioAttributesUsage: AudioAttributesUsage.alarm,
-      color: Color(0xFFFF007F), // Magenta de alerta
-      enableVibration: true,
+      sound: UriAndroidNotificationSound('content://settings/system/alarm_alert'),
       playSound: true,
+      enableVibration: true,
+      color: Color(0xFFFF007F), // Magenta de alerta
       ticker: '¡Alerta de Glucosa Crítica!',
     );
 
@@ -167,16 +170,17 @@ class NotificationService {
 
     const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
       remindersChannelId,
-      'Recordatorios Diarios de Glucosa',
+      'Alarmas de Glucosa',
       channelDescription: 'Alarmas automáticas para recordar tomas de glucemia',
       importance: Importance.max,
       priority: Priority.max,
       fullScreenIntent: true, // Crucial para despertar la pantalla en modo Doze o bloqueada
       category: AndroidNotificationCategory.alarm,
       audioAttributesUsage: AudioAttributesUsage.alarm,
-      color: Color(0xFF00F0FF), // Cyan primario
+      sound: UriAndroidNotificationSound('content://settings/system/alarm_alert'),
       playSound: true,
       enableVibration: true,
+      color: Color(0xFF00F0FF), // Cyan primario
       ticker: 'Recordatorio de Glucosa',
     );
 

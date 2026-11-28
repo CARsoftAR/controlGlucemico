@@ -32,10 +32,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final profileProvider = context.read<ProfileProvider>();
     _nameController = TextEditingController(text: profileProvider.fullName);
     _phoneController = TextEditingController(text: profileProvider.phone);
+    if (profileProvider.isLoading) {
+      profileProvider.addListener(_onProfileLoaded);
+    }
+  }
+
+  void _onProfileLoaded() {
+    final profileProvider = context.read<ProfileProvider>();
+    if (!profileProvider.isLoading && mounted) {
+      if (_nameController.text.isEmpty && profileProvider.fullName.isNotEmpty) {
+        _nameController.text = profileProvider.fullName;
+      }
+      if (_phoneController.text.isEmpty && profileProvider.phone.isNotEmpty) {
+        _phoneController.text = profileProvider.phone;
+      }
+    }
   }
 
   @override
   void dispose() {
+    try {
+      context.read<ProfileProvider>().removeListener(_onProfileLoaded);
+    } catch (_) {}
     _nameController.dispose();
     _phoneController.dispose();
     super.dispose();

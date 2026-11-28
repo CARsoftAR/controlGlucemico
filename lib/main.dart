@@ -32,6 +32,10 @@ Future<void> main() async {
     ),
   );
 
+  // Inicializar y rehidratar el perfil del usuario antes de renderizar la app
+  final profileProvider = ProfileProvider();
+  await profileProvider.loadProfile();
+
   runApp(
     MultiProvider(
       providers: [
@@ -41,8 +45,8 @@ Future<void> main() async {
         ChangeNotifierProvider(
           create: (_) => DoctorProvider()..loadDoctors(),
         ),
-        ChangeNotifierProvider(
-          create: (_) => ProfileProvider()..loadProfile(),
+        ChangeNotifierProvider.value(
+          value: profileProvider,
         ),
       ],
       child: const GlucoseControlApp(),

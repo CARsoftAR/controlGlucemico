@@ -9,6 +9,7 @@ import '../measurements/presentation/providers/glucose_provider.dart';
 import '../measurements/presentation/screens/add_measurement_screen.dart';
 import '../profile/presentation/screens/profile_screen.dart';
 import '../settings/presentation/screens/settings_screen.dart';
+import '../../screens/donacion_screen.dart';
 import 'presentation/widgets/glucose_chart_widget.dart';
 
 /// Pantalla principal de Monitoreo y Dashboard de Glucosa
@@ -51,42 +52,52 @@ class DashboardScreen extends StatelessWidget {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: _buildMinimalistAppBar(context),
-        body: SafeArea(
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 1. Tarjetas de métricas principales con efecto Glassmorphism
-                _buildMetricsOverview(lastMeasurement, averageGlucose, inRangePercentage),
-                const SizedBox(height: 20),
+        body: Stack(
+          children: [
+            // 1. Contenido principal scrolleable con padding inferior holgado
+            Positioned.fill(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 110.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // 1. Tarjetas de métricas principales con efecto Glassmorphism
+                    _buildMetricsOverview(lastMeasurement, averageGlucose, inRangePercentage),
+                    const SizedBox(height: 20),
 
-                // 2. Gráfico interactivo de tendencia con recorte estricto antidesbordamiento
-                const GlucoseChartWidget(),
-                const SizedBox(height: 24),
+                    // 2. Gráfico interactivo de tendencia con recorte estricto antidesbordamiento
+                    const GlucoseChartWidget(),
+                    const SizedBox(height: 24),
 
-                // 3. Tarjeta de Acceso Directo al Historial y Métricas Completo (Dashboard limpio)
-                _buildHistoryAccessCard(context, measurements.length),
-                const SizedBox(height: 16),
+                    // 3. Tarjeta de Acceso Directo al Historial y Métricas Completo (Dashboard limpio)
+                    _buildHistoryAccessCard(context, measurements.length),
+                    const SizedBox(height: 16),
 
-                // 4. Tarjeta para compartir Reporte Médico en PDF vía WhatsApp
-                _buildShareReportCard(context, measurements),
-                const SizedBox(height: 80), // Margen inferior para el FAB
-              ],
+                    // 4. Tarjeta para compartir Reporte Médico en PDF vía WhatsApp
+                    _buildShareReportCard(context, measurements),
+                  ],
+                ),
+              ),
             ),
-          ),
-        ),
-        floatingActionButton: FloatingActionButton(
-          onPressed: () => _handleRegisterMeasurement(context),
-          tooltip: 'Registrar Medición',
-          child: const Icon(Icons.add, size: 28),
+
+            // 2. Panel Flotante Inferior (Floating Dock)
+            Positioned(
+              left: 20,
+              right: 20,
+              bottom: 16,
+              child: SafeArea(
+                top: false,
+                child: _buildFloatingDock(context),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  /// AppBar translúcida con accesos directos rápidos
+  /// AppBar limpia con título en Expanded y botón estilizado de nuevo registro
   PreferredSizeWidget _buildMinimalistAppBar(BuildContext context) {
     return AppBar(
       titleSpacing: 16,
@@ -109,86 +120,221 @@ class DashboardScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'GLUCO CONTROL',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.2,
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'GLUCO CONTROL',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.1,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
+                Text(
+                  'Monitoreo Continuo Diario',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w400,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          _buildHeaderAddButton(context),
+        ],
+      ),
+    );
+  }
+
+  /// Botón estilizado tipo cápsula para registrar nueva medición en la cabecera
+  Widget _buildHeaderAddButton(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _handleRegisterMeasurement(context),
+        borderRadius: BorderRadius.circular(24),
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFF00A8B5),
+                Color(0xFF00838F),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0098A6).withValues(alpha: 0.30),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
               ),
+            ],
+          ),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.add_rounded,
+                color: Colors.white,
+                size: 19,
+              ),
+              SizedBox(width: 5),
               Text(
-                'Monitoreo Continuo Diario',
+                'Registrar',
                 style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w400,
+                  color: Colors.white,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.2,
                 ),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// Panel Flotante Inferior (Floating Dock) con cápsula redondeada, sombra suave y accesos principales
+  Widget _buildFloatingDock(BuildContext context) {
+    return Container(
+      height: 64,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.96),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.9),
+          width: 1.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+            blurRadius: 20,
+            spreadRadius: 2,
+            offset: const Offset(0, 4),
+          ),
+          BoxShadow(
+            color: AppColors.primaryCyan.withValues(alpha: 0.05),
+            blurRadius: 10,
+            spreadRadius: 1,
+            offset: const Offset(0, 2),
+          ),
         ],
       ),
-      actions: [
-        // Mi Perfil
-        IconButton(
-          tooltip: 'Mi Perfil',
-          onPressed: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ProfileScreen()),
-            );
-          },
-          icon: const Icon(
-            Icons.person_outline_rounded,
-            color: AppColors.primaryCyan,
-            size: 24,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          _buildDockItem(
+            context: context,
+            icon: Icons.person_outline_rounded,
+            label: 'Perfil',
+            tooltip: 'Mi Perfil',
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ProfileScreen()),
+              );
+            },
+          ),
+          _buildDockItem(
+            context: context,
+            icon: Icons.medical_services_outlined,
+            label: 'Médicos',
+            tooltip: 'Mis Médicos',
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const DoctorsScreen()),
+              );
+            },
+          ),
+          _buildDockItem(
+            context: context,
+            icon: Icons.analytics_outlined,
+            label: 'Historial',
+            tooltip: 'Historial y Métricas',
+            onTap: () => _navigateToHistory(context),
+          ),
+          _buildDockItem(
+            context: context,
+            icon: Icons.favorite_rounded,
+            label: 'Donar',
+            tooltip: 'Apoyar a Gluco Control',
+            iconColor: const Color(0xFFFF6B6B),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const DonacionScreen()),
+              );
+            },
+          ),
+          _buildDockItem(
+            context: context,
+            icon: Icons.settings_outlined,
+            label: 'Ajustes',
+            tooltip: 'Ajustes y Configuración',
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SettingsScreen()),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Elemento individual del Floating Dock
+  Widget _buildDockItem({
+    required BuildContext context,
+    required IconData icon,
+    required String label,
+    required String tooltip,
+    required VoidCallback onTap,
+    Color? iconColor,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 6.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  color: iconColor ?? AppColors.primaryCyan,
+                  size: 22,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 10.0,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        // Mis Médicos
-        IconButton(
-          tooltip: 'Mis Médicos',
-          onPressed: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const DoctorsScreen()),
-            );
-          },
-          icon: const Icon(
-            Icons.medical_services_outlined,
-            color: AppColors.primaryCyan,
-            size: 24,
-          ),
-        ),
-        // Acceso directo a Historial y Métricas
-        IconButton(
-          tooltip: 'Historial y Métricas',
-          onPressed: () => _navigateToHistory(context),
-          icon: const Icon(
-            Icons.analytics_outlined,
-            color: AppColors.primaryCyan,
-            size: 24,
-          ),
-        ),
-        // Recordatorios y Alarmas
-        IconButton(
-          tooltip: 'Recordatorios y Alarmas',
-          onPressed: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const SettingsScreen()),
-            );
-          },
-          icon: const Icon(
-            Icons.notifications_none_rounded,
-            color: AppColors.primaryCyan,
-            size: 24,
-          ),
-        ),
-        const SizedBox(width: 8),
-      ],
+      ),
     );
   }
 

@@ -400,8 +400,8 @@ class PdfExportService {
           children: [
             pw.Text(
               title,
-              style: const pw.TextStyle(
-                color: PdfColor.fromInt(0xFF718096),
+              style: pw.TextStyle(
+                color: const PdfColor.fromInt(0xFF718096),
                 fontSize: 7.5,
                 fontWeight: pw.FontWeight.bold,
               ),
@@ -418,8 +418,8 @@ class PdfExportService {
             pw.SizedBox(height: 2),
             pw.Text(
               subtitle,
-              style: const pw.TextStyle(
-                color: PdfColor.fromInt(0xFFA0AEC0),
+              style: pw.TextStyle(
+                color: const PdfColor.fromInt(0xFFA0AEC0),
                 fontSize: 7.5,
               ),
             ),
