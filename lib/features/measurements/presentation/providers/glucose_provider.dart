@@ -50,27 +50,10 @@ class GlucoseProvider extends ChangeNotifier {
 
     try {
       final loadedData = await _dbHelper.getAllMeasurements();
-      final realSeed = HistoricalData.getMeasurements();
-
-      // Si la base de datos ya tiene al menos todos los registros reales oficiales, los usamos.
-      // Si está vacía, contiene mocks antiguos o le faltan registros nuevos, sincronizamos la base completa.
-      final bool hasOnlyOldSeeds = loadedData.isNotEmpty &&
-          loadedData.every((m) => m.id.startsWith('seed_'));
-
-      if (loadedData.isNotEmpty && !hasOnlyOldSeeds && loadedData.length >= realSeed.length) {
-        _measurements = loadedData;
-      } else {
-        await _dbHelper.clearAllMeasurements();
-        for (final m in realSeed) {
-          await _dbHelper.insertMeasurement(m);
-        }
-        _measurements = realSeed;
-      }
-    } catch (_) {
-      // Fallback seguro asegurando siempre los datos históricos reales en memoria
-      if (_measurements.isEmpty) {
-        _measurements = HistoricalData.getMeasurements();
-      }
+      _measurements = loadedData;
+    } catch (e) {
+      debugPrint('Error cargando mediciones: $e');
+      _measurements = [];
     } finally {
       _isLoading = false;
       notifyListeners();

@@ -23,19 +23,7 @@ class DoctorProvider extends ChangeNotifier {
 
     try {
       final loaded = await _dbHelper.getAllDoctors();
-      if (loaded.isEmpty) {
-        // Semilla inicial amigable para que el usuario cuente con un ejemplo funcional de inmediato
-        final defaultDoctor = Doctor(
-          id: 'doc_default_1',
-          name: 'Dr. Alejandro Rossi',
-          specialty: 'Diabetología y Nutrición',
-          whatsapp: '+54 9 11 4567-8901',
-        );
-        await _dbHelper.insertDoctor(defaultDoctor);
-        _doctors = [defaultDoctor];
-      } else {
-        _doctors = loaded;
-      }
+      _doctors = loaded;
     } catch (_) {
       _doctors = [];
     } finally {

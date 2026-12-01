@@ -5,10 +5,10 @@ import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'core/notifications/notification_service.dart';
 import 'core/theme/theme.dart';
-import 'features/dashboard/dashboard_screen.dart';
 import 'features/doctors/presentation/providers/doctor_provider.dart';
 import 'features/measurements/presentation/providers/glucose_provider.dart';
 import 'features/profile/presentation/providers/profile_provider.dart';
+import 'screens/splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -56,16 +56,15 @@ Future<void> main() async {
 
 /// Punto de entrada principal de la aplicación de Control Glucémico
 class GlucoseControlApp extends StatelessWidget {
-  final Widget? home;
-  const GlucoseControlApp({super.key, this.home});
+  const GlucoseControlApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Control Glucémico',
+      title: 'Gluco Control',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.pureDark,
-      home: home ?? const DashboardScreen(),
+      home: const SplashScreen(),
     );
   }
 }

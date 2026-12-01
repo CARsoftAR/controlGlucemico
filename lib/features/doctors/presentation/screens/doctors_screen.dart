@@ -4,7 +4,6 @@ import '../../../../core/models/doctor.dart';
 import '../../../../core/services/pdf_export_service.dart';
 import '../../../measurements/presentation/providers/glucose_provider.dart';
 import '../providers/doctor_provider.dart';
-import '../widgets/send_report_modal.dart';
 
 /// Pantalla "Mis Médicos" para la gestión de contactos médicos y envío de reportes
 /// Diseñada con estética Flat Design, fondo crema/blanco hueso y tonos pasteles
@@ -48,14 +47,6 @@ class DoctorsScreen extends StatelessWidget {
             letterSpacing: -0.4,
           ),
         ),
-        actions: [
-          IconButton(
-            tooltip: 'Agregar Médico',
-            icon: const Icon(Icons.person_add_alt_1_rounded, color: Color(0xFF2C7A7B)),
-            onPressed: () => _showDoctorFormDialog(context),
-          ),
-          const SizedBox(width: 8),
-        ],
       ),
       body: SafeArea(
         child: doctors.isEmpty
@@ -65,10 +56,6 @@ class DoctorsScreen extends StatelessWidget {
                 children: [
                   // Banner descriptivo superior
                   _buildHeaderBanner(context),
-                  const SizedBox(height: 14),
-
-                  // Botón pastilla destacado: Generar Reporte PDF
-                  _buildGeneratePdfPillButton(context),
                   const SizedBox(height: 18),
 
                   // Conteo de especialistas registrados
@@ -104,15 +91,18 @@ class DoctorsScreen extends StatelessWidget {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showDoctorFormDialog(context),
-        backgroundColor: pastelBlue,
-        elevation: 2,
-        icon: const Icon(Icons.add, color: Colors.white, size: 22),
+        backgroundColor: const Color(0xFF2C7A7B),
+        elevation: 3,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+        ),
+        icon: const Icon(Icons.person_add_alt_1_rounded, color: Colors.white, size: 22),
         label: const Text(
           'Nuevo Médico',
           style: TextStyle(
             color: Colors.white,
-            fontWeight: FontWeight.w800,
-            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            fontSize: 15,
           ),
         ),
       ),
@@ -187,9 +177,13 @@ class DoctorsScreen extends StatelessWidget {
                 height: 64,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: pastelBlue.withValues(alpha: 0.2),
+                  color: const Color(0xFF2C7A7B).withValues(alpha: 0.15),
                 ),
-                child: const Icon(Icons.person_add_alt_rounded, size: 32, color: pastelBlue),
+                child: const Icon(
+                  Icons.person_outline_rounded,
+                  size: 32,
+                  color: Color(0xFF2C7A7B),
+                ),
               ),
               const SizedBox(height: 16),
               const Text(
@@ -202,36 +196,12 @@ class DoctorsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Agrega a tu diabetólogo, nutricionista o médico de cabecera para enviarle tus resúmenes glucémicos directamente.',
+                'Todavía no agregaste ningún médico. Tocá el botón de abajo para sumar a tu especialista.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: textGray,
                   fontSize: 13,
                   height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: ElevatedButton.icon(
-                  onPressed: () => _showDoctorFormDialog(context),
-                  icon: const Icon(Icons.add, color: Colors.white, size: 20),
-                  label: const Text(
-                    'Agregar Primer Médico',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: pastelBlue,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
                 ),
               ),
             ],
@@ -409,52 +379,6 @@ class DoctorsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildGeneratePdfPillButton(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      height: 48,
-      decoration: BoxDecoration(
-        color: pastelCoral, // Color coral suave acordado de la paleta
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: pastelCoral.withValues(alpha: 0.35),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(24),
-          onTap: () {
-            final glucoseProvider = context.read<GlucoseProvider>();
-            SendReportModal.show(
-              context,
-              measurements: glucoseProvider.measurements,
-            );
-          },
-          child: const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.picture_as_pdf_rounded, color: Colors.white, size: 20),
-              SizedBox(width: 8),
-              Text(
-                'Generar Reporte PDF',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.2,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 
   void _showDoctorFormDialog(BuildContext context, {Doctor? doctor}) {
     final isEditing = doctor != null;

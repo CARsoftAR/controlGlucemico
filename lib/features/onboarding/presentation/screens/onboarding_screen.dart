@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../dashboard/dashboard_screen.dart';
+import '../../../../screens/terminos_screen.dart';
 
 /// Pantalla de Onboarding en Flutter (Flat Design & Colores Pastel)
 /// Implementa un carrusel interactivo con PageView de 5 pasos ordenados
@@ -86,12 +88,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
-  void _finishOnboarding() {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => const DashboardScreen(),
-      ),
-    );
+  Future<void> _finishOnboarding() async {
+    bool terminosAceptados = false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('onboarding_completado', true);
+      terminosAceptados = prefs.getBool('terminos_aceptados') ?? false;
+    } catch (e) {
+      debugPrint('Error guardando flag onboarding_completado: $e');
+    }
+    if (mounted) {
+      final Widget nextScreen = terminosAceptados
+          ? const DashboardScreen()
+          : const TerminosScreen(soloLectura: false);
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => nextScreen,
+        ),
+      );
+    }
   }
 
   @override

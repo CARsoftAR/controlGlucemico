@@ -5,9 +5,9 @@ import '../../../../core/notifications/notification_service.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../doctors/presentation/screens/doctors_screen.dart';
 import '../../../measurements/presentation/providers/glucose_provider.dart';
-import '../../../onboarding/presentation/screens/onboarding_screen.dart';
-import '../../../profile/presentation/screens/profile_screen.dart';
-import '../../../../screens/donacion_screen.dart';
+import '../../../../services/update_service.dart';
+import '../../../../screens/terminos_screen.dart';
+import '../widgets/update_dialog.dart';
 import 'scanner_connection_screen.dart';
 
 /// Configuración individual de cada momento de recordatorio diario
@@ -313,187 +313,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onPressed: () => Navigator.of(context).pop(),
           ),
         ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
-          children: [
-            // Sección destacada superior: Apoyar el proyecto (Donación)
-            _buildSectionHeader('COLABORACIÓN Y APOYO'),
-            const SizedBox(height: 8),
-
-            Card(
-              child: ListTile(
-                leading: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFF6B6B).withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.favorite_rounded,
-                    color: Color(0xFFFF6B6B),
-                    size: 20,
-                  ),
-                ),
-                title: const Text(
-                  'Apoyar a Gluco Control (Donar)',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                subtitle: const Text(
-                  'Colabora voluntariamente con el mantenimiento gratuito mediante Mercado Pago',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
-                  ),
-                ),
-                trailing: const Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.primaryCyan,
-                  size: 20,
-                ),
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const DonacionScreen()),
-                  );
-                },
-              ),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16.0,
+              vertical: 14.0,
             ),
-            const SizedBox(height: 24),
-
-            // Sección: Alarmas recurrentes diarias
-            _buildSectionHeader('RECORDATORIOS DIARIOS RECURRENTES'),
-            const SizedBox(height: 8),
-
-            Card(
-              child: Column(
-                children: List.generate(_reminders.length, (index) {
-                  final reminder = _reminders[index];
-                  final isLast = index == _reminders.length - 1;
-                  return Column(
-                    children: [
-                      _buildReminderTile(
-                        reminder: reminder,
-                        onChanged: (val) => _onToggleReminder(reminder, val),
-                        onTimeTap: () => _pickTime(reminder),
-                      ),
-                      if (!isLast)
-                        const Divider(color: AppColors.border, height: 1),
-                    ],
-                  );
-                }),
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // Sección: Notificaciones de emergencia
-            _buildSectionHeader('ALERTAS DE EMERGENCIA Y UMBRALES'),
+            children: [
+              // Sección: Alarmas recurrentes diarias
+              _buildSectionHeader('RECORDATORIOS DIARIOS RECURRENTES'),
               const SizedBox(height: 8),
 
               Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(18.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: AppColors.alertMagenta.withValues(
-                                alpha: 0.12,
-                              ),
-                            ),
-                            child: const Icon(
-                              Icons.health_and_safety_rounded,
-                              color: AppColors.alertMagenta,
-                              size: 22,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          const Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Hiperglucemia Crítica',
-                                  style: TextStyle(
-                                    color: AppColors.textPrimary,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                Text(
-                                  'Disparo automático al registrar > 180 mg/dL',
-                                  style: TextStyle(
-                                    color: AppColors.textSecondary,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'Cuando registres un valor de glucosa que supere el límite crítico de 180 mg/dL, el sistema emitirá de forma autónoma una notificación prioritaria de alta urgencia.',
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 13,
-                          height: 1.45,
+                child: Column(
+                  children: List.generate(_reminders.length, (index) {
+                    final reminder = _reminders[index];
+                    final isLast = index == _reminders.length - 1;
+                    return Column(
+                      children: [
+                        _buildReminderTile(
+                          reminder: reminder,
+                          onChanged: (val) => _onToggleReminder(reminder, val),
+                          onTimeTap: () => _pickTime(reminder),
                         ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Botón para probar la notificación crítica inmediata
-                      SizedBox(
-                        width: double.infinity,
-                        height: 48,
-                        child: OutlinedButton.icon(
-                          onPressed: () async {
-                            await NotificationService.instance
-                                .showHighGlucoseAlert(215.0);
-                            _showFeedback(
-                              'Alerta de prueba emitida (>180 mg/dL)',
-                            );
-                          },
-                          icon: const Icon(
-                            Icons.notification_important_rounded,
-                            color: AppColors.alertMagenta,
-                            size: 20,
-                          ),
-                          label: const Text(
-                            'Probar Notificación Crítica',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
-                            ),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(
-                              color: AppColors.alertMagenta,
-                              width: 1.5,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            backgroundColor: AppColors.alertMagenta.withValues(
-                              alpha: 0.08,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                        if (!isLast)
+                          const Divider(color: AppColors.border, height: 1),
+                      ],
+                    );
+                  }),
                 ),
               ),
               const SizedBox(height: 24),
@@ -503,76 +350,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 8),
 
               Card(
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(
-                        Icons.person_outline_rounded,
-                        color: AppColors.primaryCyan,
-                      ),
-                      title: const Text(
-                        'Mi Perfil (Datos Personales)',
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      subtitle: const Text(
-                        'Nombre y teléfono para membrete de reportes y WhatsApp',
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 12,
-                        ),
-                      ),
-                      trailing: const Icon(
-                        Icons.chevron_right_rounded,
-                        color: AppColors.primaryCyan,
-                        size: 20,
-                      ),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const ProfileScreen(),
-                          ),
-                        );
-                      },
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.medical_services_outlined,
+                    color: AppColors.primaryCyan,
+                  ),
+                  title: const Text(
+                    'Mis Médicos',
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
                     ),
-                    const Divider(color: AppColors.border, height: 1),
-                    ListTile(
-                      leading: const Icon(
-                        Icons.medical_services_outlined,
-                        color: AppColors.primaryCyan,
-                      ),
-                      title: const Text(
-                        'Mis Médicos',
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      subtitle: const Text(
-                        'Gestionar contactos de especialistas y envíos por WhatsApp',
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 12,
-                        ),
-                      ),
-                      trailing: const Icon(
-                        Icons.chevron_right_rounded,
-                        color: AppColors.primaryCyan,
-                        size: 20,
-                      ),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const DoctorsScreen(),
-                          ),
-                        );
-                      },
+                  ),
+                  subtitle: const Text(
+                    'Gestionar contactos de especialistas y envíos por WhatsApp',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
                     ),
-                  ],
+                  ),
+                  trailing: const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.primaryCyan,
+                    size: 20,
+                  ),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const DoctorsScreen()),
+                    );
+                  },
                 ),
               ),
               const SizedBox(height: 24),
@@ -619,7 +426,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 24),
 
               // Sección: Gestión de datos
-              _buildSectionHeader('GESTIÓN DE DATOS'),
+              _buildSectionHeader('GESTIÓN DE DATOS Y SISTEMA'),
               const SizedBox(height: 8),
 
               Card(
@@ -627,11 +434,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   children: [
                     ListTile(
                       leading: const Icon(
-                        Icons.school_outlined,
+                        Icons.system_update_alt_rounded,
                         color: AppColors.primaryCyan,
                       ),
                       title: const Text(
-                        'Ver tutorial de bienvenida (Onboarding)',
+                        'Buscar actualizaciones',
                         style: TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 15,
@@ -639,41 +446,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                       subtitle: const Text(
-                        'Revisar las pantallas introductorias de Gluco Control',
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 12,
-                        ),
-                      ),
-                      trailing: const Icon(
-                        Icons.chevron_right_rounded,
-                        color: AppColors.textSecondary,
-                        size: 20,
-                      ),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const OnboardingScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const Divider(color: AppColors.border, height: 1),
-                    ListTile(
-                      leading: const Icon(
-                        Icons.cloud_download_outlined,
-                        color: AppColors.primaryCyan,
-                      ),
-                      title: const Text(
-                        'Cargar historial histórico (Seed)',
-                        style: TextStyle(
-                          color: AppColors.primaryCyan,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      subtitle: const Text(
-                        'Popular la base de datos con los registros históricos de mediciones e insulina',
+                        'Verificar nueva versión disponible en GitHub Releases',
                         style: TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 12,
@@ -685,16 +458,55 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         size: 20,
                       ),
                       onTap: () async {
-                        final provider = Provider.of<GlucoseProvider>(
-                          context,
-                          listen: false,
-                        );
-                        await provider.loadHistoricalData();
-                        if (context.mounted) {
+                        _showFeedback('Comprobando actualizaciones en GitHub...');
+                        final updateInfo = await UpdateService.checkForUpdate();
+                        if (!context.mounted) return;
+                        if (updateInfo != null && updateInfo.hasUpdate) {
+                          UpdateDialog.show(context, updateInfo);
+                        } else if (updateInfo != null) {
                           _showFeedback(
-                            'Historial de registros cargado con éxito',
+                            '¡Gluco Control ya está actualizado! (v${updateInfo.currentVersion})',
+                          );
+                        } else {
+                          _showFeedback(
+                            'No se pudo verificar la actualización. Revisa tu conexión a internet.',
                           );
                         }
+                      },
+                    ),
+                    const Divider(color: AppColors.border, height: 1),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.description_outlined,
+                        color: AppColors.primaryCyan,
+                      ),
+                      title: const Text(
+                        'Términos y Política de Privacidad',
+                        style: TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: const Text(
+                        'Consultar términos de uso, descargo médico y privacidad',
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                      trailing: const Icon(
+                        Icons.chevron_right_rounded,
+                        color: AppColors.primaryCyan,
+                        size: 20,
+                      ),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                const TerminosScreen(soloLectura: true),
+                          ),
+                        );
                       },
                     ),
                     const Divider(color: AppColors.border, height: 1),
@@ -728,13 +540,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ],
                 ),
               ),
-            const SizedBox(height: 24),
-          ],
+              const SizedBox(height: 24),
+            ],
+          ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   void _showClearDataConfirmationDialog(BuildContext context) {
     showDialog(

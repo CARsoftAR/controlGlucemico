@@ -16,7 +16,7 @@ class PdfExportService {
   PdfExportService._();
 
   static const MethodChannel _whatsappChannel =
-      MethodChannel('com.controlglucemico/whatsapp_share');
+      MethodChannel('com.carsoft.glucocontrol/whatsapp');
 
   /// Genera y comparte el PDF directamente a partir de la lista de mediciones actualmente filtrada
   /// Copia automáticamente el texto personalizado al portapapeles y abre el menú nativo de Share
@@ -310,33 +310,10 @@ class PdfExportService {
         ? 'Hola $doctorPrefix, soy $patientName. Le adjunto mi reporte glucémico generado desde Gluco Control para su revisión.'
         : 'Hola $doctorPrefix, le adjunto mi reporte glucémico generado desde Gluco Control para su revisión.';
 
-    // Copiar automáticamente al portapapeles
+    // Copiar automáticamente al portapapeles como respaldo
     try {
       await Clipboard.setData(ClipboardData(text: mensaje));
     } catch (_) {}
-
-    // Notificación flotante informativa
-    if (context.mounted) {
-      m.ScaffoldMessenger.of(context).showSnackBar(
-        const m.SnackBar(
-          content: m.Row(
-            children: [
-              m.Icon(m.Icons.content_paste_rounded, color: m.Colors.white, size: 20),
-              m.SizedBox(width: 10),
-              m.Expanded(
-                child: m.Text(
-                  'Mensaje copiado al portapapeles. Pégalo directamente al adjuntar en WhatsApp.',
-                  style: m.TextStyle(fontWeight: m.FontWeight.w600, fontSize: 12),
-                ),
-              ),
-            ],
-          ),
-          backgroundColor: m.Color(0xFF2C7A7B),
-          behavior: m.SnackBarBehavior.floating,
-          duration: Duration(seconds: 4),
-        ),
-      );
-    }
 
     // Envío directo a WhatsApp si se seleccionó un médico con número (Bypass del Share Sheet)
     final cleanPhone = doctor?.cleanWhatsAppNumber ?? '';
@@ -344,24 +321,26 @@ class PdfExportService {
     if (cleanPhone.isNotEmpty) {
       bool sentDirectly = false;
 
-      // Intent nativo en Android con FileProvider (content:// URI Parcelable + FLAG_GRANT_READ_URI_PERMISSION + JID)
+      // Intent nativo en Android con FileProvider (content:// URI + FLAG_GRANT_READ_URI_PERMISSION + JID)
       if (Platform.isAndroid) {
         try {
           final res = await _whatsappChannel.invokeMethod<bool>(
-            'sharePdfToWhatsApp',
+            'enviarPdfWhatsApp',
             <String, dynamic>{
               'filePath': file.path,
               'phone': cleanPhone,
-              'text': mensaje,
+              'message': mensaje,
             },
           );
           if (res == true) {
             sentDirectly = true;
           }
-        } catch (_) {}
+        } catch (e) {
+          m.debugPrint('Error en MethodChannel enviarPdfWhatsApp: $e');
+        }
       }
 
-      // Fallback a share_plus únicamente si no se pudo abrir WhatsApp directamente
+      // Fallback a share_plus únicamente si WhatsApp no está instalado o falló el canal
       if (!sentDirectly) {
         await Share.shareXFiles(
           [XFile(file.path, mimeType: 'application/pdf', name: fileName)],

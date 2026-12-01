@@ -9,13 +9,39 @@ import '../measurements/presentation/providers/glucose_provider.dart';
 import '../measurements/presentation/screens/add_measurement_screen.dart';
 import '../profile/presentation/screens/profile_screen.dart';
 import '../settings/presentation/screens/settings_screen.dart';
+import '../settings/presentation/widgets/update_dialog.dart';
+import '../../services/update_service.dart';
 import '../../screens/donacion_screen.dart';
 import 'presentation/widgets/glucose_chart_widget.dart';
 
 /// Pantalla principal de Monitoreo y Dashboard de Glucosa
 /// Estructura limpia y enfocada en métricas resumidas, gráfico interactivo y acceso al historial completo
-class DashboardScreen extends StatelessWidget {
+class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkForUpdatesSilently();
+    });
+  }
+
+  Future<void> _checkForUpdatesSilently() async {
+    try {
+      final updateInfo = await UpdateService.checkForUpdate();
+      if (mounted && updateInfo != null && updateInfo.hasUpdate) {
+        UpdateDialog.show(context, updateInfo);
+      }
+    } catch (e) {
+      debugPrint("SILENT_UPDATE_CHECK_ERROR: $e");
+    }
+  }
 
   /// Navega a la pantalla de registro de medición
   Future<void> _handleRegisterMeasurement(BuildContext context) async {
@@ -51,48 +77,32 @@ class DashboardScreen extends StatelessWidget {
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
+        extendBody: false,
         appBar: _buildMinimalistAppBar(context),
-        body: Stack(
-          children: [
-            // 1. Contenido principal scrolleable con padding inferior holgado
-            Positioned.fill(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 110.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 1. Tarjetas de métricas principales con efecto Glassmorphism
-                    _buildMetricsOverview(lastMeasurement, averageGlucose, inRangePercentage),
-                    const SizedBox(height: 20),
+        body: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 24.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 1. Tarjetas de métricas principales con efecto Glassmorphism
+              _buildMetricsOverview(lastMeasurement, averageGlucose, inRangePercentage),
+              const SizedBox(height: 20),
 
-                    // 2. Gráfico interactivo de tendencia con recorte estricto antidesbordamiento
-                    const GlucoseChartWidget(),
-                    const SizedBox(height: 24),
+              // 2. Gráfico interactivo de tendencia con recorte estricto antidesbordamiento
+              const GlucoseChartWidget(),
+              const SizedBox(height: 24),
 
-                    // 3. Tarjeta de Acceso Directo al Historial y Métricas Completo (Dashboard limpio)
-                    _buildHistoryAccessCard(context, measurements.length),
-                    const SizedBox(height: 16),
+              // 3. Tarjeta de Acceso Directo al Historial y Métricas Completo (Dashboard limpio)
+              _buildHistoryAccessCard(context, measurements.length),
+              const SizedBox(height: 16),
 
-                    // 4. Tarjeta para compartir Reporte Médico en PDF vía WhatsApp
-                    _buildShareReportCard(context, measurements),
-                  ],
-                ),
-              ),
-            ),
-
-            // 2. Panel Flotante Inferior (Floating Dock)
-            Positioned(
-              left: 20,
-              right: 20,
-              bottom: 16,
-              child: SafeArea(
-                top: false,
-                child: _buildFloatingDock(context),
-              ),
-            ),
-          ],
+              // 4. Tarjeta para compartir Reporte Médico en PDF vía WhatsApp
+              _buildShareReportCard(context, measurements),
+            ],
+          ),
         ),
+        bottomNavigationBar: _buildBottomDockContainer(context),
       ),
     );
   }
@@ -207,21 +217,35 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
+  /// Contenedor de la barra inferior con fondo sólido que aísla el scroll del dock flotante
+  Widget _buildBottomDockContainer(BuildContext context) {
+    return Container(
+      color: const Color(0xFFF3F7FA), // Mismo fondo sólido que la base de la pantalla
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: _buildFloatingDock(context),
+        ),
+      ),
+    );
+  }
+
   /// Panel Flotante Inferior (Floating Dock) con cápsula redondeada, sombra suave y accesos principales
   Widget _buildFloatingDock(BuildContext context) {
     return Container(
       height: 64,
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.96),
+        color: Colors.white, // Fondo blanco 100% opaco para evitar transparencias
         borderRadius: BorderRadius.circular(28),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.9),
+          color: const Color(0xFFE2E8F0),
           width: 1.5,
         ),
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF0F172A).withValues(alpha: 0.08),
-            blurRadius: 20,
+            blurRadius: 18,
             spreadRadius: 2,
             offset: const Offset(0, 4),
           ),
