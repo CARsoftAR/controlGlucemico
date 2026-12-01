@@ -24,11 +24,41 @@ class _UpdateDialogState extends State<UpdateDialog> {
   bool _isDownloading = false;
   double _progress = 0.0;
   String _statusText = '';
+  bool _isError = false;
   File? _downloadedFile;
+
+  Future<void> _triggerInstall(File file) async {
+    setState(() {
+      _isError = false;
+      _statusText = 'Abriendo instalador de Android...';
+    });
+
+    final result = await UpdateService.installApk(file);
+    if (!mounted) return;
+
+    if (result == 'OK') {
+      setState(() {
+        _isError = false;
+        _statusText = 'Instalador abierto. Seguí los pasos en pantalla.';
+      });
+    } else if (result == 'NEEDS_PERMISSION') {
+      setState(() {
+        _isError = false;
+        _statusText =
+            "Activá 'Permitir desde esta fuente' y volvé a tocar Instalar.";
+      });
+    } else {
+      setState(() {
+        _isError = true;
+        _statusText = 'Error al instalar: $result';
+      });
+    }
+  }
 
   Future<void> _startDownload() async {
     setState(() {
       _isDownloading = true;
+      _isError = false;
       _progress = 0.0;
       _statusText = 'Descargando actualización...';
     });
@@ -49,12 +79,14 @@ class _UpdateDialogState extends State<UpdateDialog> {
       if (file != null) {
         setState(() {
           _downloadedFile = file;
-          _statusText = 'Descarga completada. Abriendo instalador...';
+          _isDownloading = false;
+          _progress = 1.0;
         });
-        await UpdateService.installApk(file);
+        await _triggerInstall(file);
       } else {
         setState(() {
           _isDownloading = false;
+          _isError = true;
           _statusText = 'Error al descargar la actualización. Intentá nuevamente.';
         });
       }
@@ -138,20 +170,28 @@ class _UpdateDialogState extends State<UpdateDialog> {
                 child: LinearProgressIndicator(
                   value: _progress > 0 ? _progress : null,
                   backgroundColor: AppColors.border,
-                  valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primaryCyan),
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    AppColors.primaryCyan,
+                  ),
                   minHeight: 8,
                 ),
               ),
               const SizedBox(height: 10),
+            ],
+            if (_statusText.isNotEmpty) ...[
               Text(
                 _statusText,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: _isError
+                      ? const Color(0xFFE53E3E)
+                      : AppColors.textSecondary,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w600,
+                  height: 1.35,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
             ],
             Row(
               children: [
@@ -173,10 +213,10 @@ class _UpdateDialogState extends State<UpdateDialog> {
                 Expanded(
                   child: ElevatedButton(
                     onPressed: _isDownloading
-                        ? (_downloadedFile != null
-                            ? () => UpdateService.installApk(_downloadedFile!)
-                            : null)
-                        : _startDownload,
+                        ? null
+                        : (_downloadedFile != null
+                            ? () => _triggerInstall(_downloadedFile!)
+                            : _startDownload),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primaryCyan,
                       foregroundColor: Colors.black,

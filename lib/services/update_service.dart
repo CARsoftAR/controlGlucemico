@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
-import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -141,11 +141,27 @@ class UpdateService {
     }
   }
 
-  /// Abre el archivo APK para que Android inicie el instalador del paquete
-  static Future<OpenResult> installApk(File apkFile) async {
-    return await OpenFilex.open(
-      apkFile.path,
-      type: 'application/vnd.android.package-archive',
-    );
+  static const MethodChannel _updaterChannel =
+      MethodChannel('com.carsoft.glucocontrol/updater');
+
+  /// Abre el archivo APK de forma nativa en Android verificando permisos de instalación
+  /// Devuelve "OK", "NEEDS_PERMISSION" o un mensaje de error legible
+  static Future<String> installApk(File apkFile) async {
+    if (!Platform.isAndroid) {
+      return 'La instalación automática de APK solo está disponible en Android.';
+    }
+    try {
+      final result = await _updaterChannel.invokeMethod<String>(
+        'instalarApk',
+        <String, dynamic>{'filePath': apkFile.path},
+      );
+      return result ?? 'No se obtuvo respuesta del instalador.';
+    } on PlatformException catch (e) {
+      debugPrint('APK_INSTALL_PLATFORM_ERROR: ${e.message}');
+      return e.message ?? 'Error al invocar el instalador nativo.';
+    } catch (e) {
+      debugPrint('APK_INSTALL_ERROR: $e');
+      return 'Error al instalar: $e';
+    }
   }
 }

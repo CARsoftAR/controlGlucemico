@@ -3,6 +3,8 @@
     <!-- Permisos de cámara e internet para Escáner OCR Gemini -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- Permiso para instalar actualizaciones APK descargadas desde GitHub Releases -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
 
     <!-- Permisos de alarmas y notificaciones basados en WerkFlow -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>

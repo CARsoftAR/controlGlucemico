@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.util.Log
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
@@ -15,14 +16,15 @@ import java.io.File
 
 class MainActivity : FlutterActivity() {
     companion object {
-        private const val CHANNEL = "com.carsoft.glucocontrol/whatsapp"
-        private const val TAG = "WhatsAppPdfShare"
+        private const val WHATSAPP_CHANNEL = "com.carsoft.glucocontrol/whatsapp"
+        private const val UPDATER_CHANNEL = "com.carsoft.glucocontrol/updater"
+        private const val TAG = "GlucoControlNative"
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WHATSAPP_CHANNEL)
             .setMethodCallHandler { call, result ->
                 if (call.method == "enviarPdfWhatsApp") {
                     val filePath = call.argument<String>("filePath")
@@ -35,6 +37,60 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, UPDATER_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method == "instalarApk") {
+                    val filePath = call.argument<String>("filePath") ?: ""
+                    val status = instalarApk(filePath)
+                    result.success(status)
+                } else {
+                    result.notImplemented()
+                }
+            }
+    }
+
+    private fun instalarApk(filePath: String): String {
+        if (filePath.isEmpty()) {
+            return "Ruta del archivo APK vacía."
+        }
+
+        val file = File(filePath)
+        if (!file.exists()) {
+            return "El archivo APK no existe en el dispositivo."
+        }
+
+        return try {
+            // Paso A: Verificar permiso en Android 8+ (API 26+)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                !packageManager.canRequestPackageInstalls()
+            ) {
+                val settingsIntent = Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:$packageName")
+                ).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(settingsIntent)
+                return "NEEDS_PERMISSION"
+            }
+
+            // Paso B: Obtener URI segura con FileProvider y lanzar instalador
+            val authority = "${applicationContext.packageName}.fileprovider"
+            val uri: Uri = FileProvider.getUriForFile(this, authority, file)
+
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+
+            startActivity(installIntent)
+            "OK"
+        } catch (e: Exception) {
+            Log.e(TAG, "Error instalando APK: ${e.message}", e)
+            e.message ?: "Error desconocido al abrir el instalador."
+        }
     }
 
     private fun enviarPdfWhatsApp(
